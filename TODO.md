@@ -1,11 +1,5 @@
 # TODO
 
-## Small changes, biggest live payoff
-
-- [ ] **Auto-reconnect a lost input.** The engine already knows the last `deviceId`. Retry on `devicechange` and clear the "Audio input lost" alert when it comes back.
-- [ ] **Tap tempo and half/double-time keys.** `BeatDetector.ts` limits tempo to 70-160 BPM, so drum & bass at 174 reads as 87. A manual override is safer than widening the range.
-- [ ] **Beat dot and BPM in the HUD and setup meter.** There is currently no way to see whether beat detection is locked before going live.
-
 ## Medium effort, high value
 
 - [ ] **Installable offline PWA.** The docs require `npm run dev` at the gig. The app is a static SPA and HTTPS satisfies the microphone requirement, so a manifest and a small service worker would let someone open an app icon with no internet and no terminal.
