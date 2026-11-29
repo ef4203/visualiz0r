@@ -19,8 +19,13 @@ Echo cancellation, noise suppression and auto gain are switched off, so your mus
 | **-** / **+** | Master brightness       |
 | **F**         | Toggle full screen      |
 | **S**         | Back to input selection |
+| **T**         | Tap tempo               |
+| **H** / **D** | Half / double time      |
+| **R**         | Back to detected tempo  |
 
 The selected visual and brightness are saved in the browser and restored on the next start. Blackout always starts off.
+
+The beat detector reads tempos between 70 and 160 BPM, so faster music (drum & bass at 174) shows up at half speed. Press **D** to double it, or tap **T** on the beat a few times to set the tempo by hand. **R** returns to the detected tempo.
 
 The overlay and cursor hide after 3 seconds. Move the mouse or press a key to bring them back. The screen is kept awake while the visualizer runs.
 

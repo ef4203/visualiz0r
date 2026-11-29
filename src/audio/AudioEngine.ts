@@ -19,7 +19,8 @@ export class AudioEngine {
   private source: MediaStreamAudioSourceNode | null = null
   private stream: MediaStream | null = null
   private processor: SpectrumProcessor | null = null
-  private readonly beat = new BeatDetector()
+  /** Beat detector; Stage drives its tap-tempo and half/double-time controls. */
+  readonly beat = new BeatDetector()
   private readonly fft = new Float32Array(FFT_SIZE / 2)
   private lastTime = 0
   private startToken = 0
