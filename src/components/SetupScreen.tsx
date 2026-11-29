@@ -5,6 +5,7 @@ import {
   type AudioInputDevice,
 } from '../audio/AudioEngine.ts'
 import { startFrameLoop } from '../frameLoop.ts'
+import { showBeat } from './beatIndicator.ts'
 import { loadInputDevice, saveInputDevice } from '../settings.ts'
 
 type Status = 'idle' | 'connecting' | 'ready'
@@ -36,6 +37,7 @@ function SetupScreen({ engine, onLaunch }: Props) {
   const [deviceId, setDeviceId] = useState(engine.deviceId ?? '')
   const [error, setError] = useState<string | null>(null)
   const meterRef = useRef<HTMLDivElement>(null)
+  const beatRef = useRef<HTMLSpanElement>(null)
   const launchRef = useRef<HTMLButtonElement>(null)
   const focusedLaunch = useRef(false)
   const shownLevel = useRef(0)
@@ -60,11 +62,13 @@ function SetupScreen({ engine, onLaunch }: Props) {
 
   useEffect(() => {
     return startFrameLoop((now) => {
-      const level = Math.min(1, engine.update(now).level * 2.5)
+      const frame = engine.update(now)
+      const level = Math.min(1, frame.level * 2.5)
       shownLevel.current = level > shownLevel.current ? level : shownLevel.current * 0.9
       if (meterRef.current) {
         meterRef.current.style.transform = `scaleX(${shownLevel.current})`
       }
+      showBeat(beatRef.current, frame.beat)
     })
   }, [engine])
 
@@ -158,7 +162,10 @@ function SetupScreen({ engine, onLaunch }: Props) {
               ))}
             </select>
 
-            <div className="setup__label">Input level</div>
+            <div className="setup__label setup__meter-label">
+              Input level
+              <span className="beat" ref={beatRef} />
+            </div>
             <div
               className="meter"
               role="meter"

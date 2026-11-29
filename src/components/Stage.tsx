@@ -3,6 +3,7 @@ import type { AudioEngine } from '../audio/AudioEngine.ts'
 import { startFrameLoop } from '../frameLoop.ts'
 import { keepScreenAwake } from '../keepScreenAwake.ts'
 import { createRenderScaler } from '../renderScale.ts'
+import { showBeat } from './beatIndicator.ts'
 import {
   BRIGHTNESS_STEP,
   clampBrightness,
@@ -25,6 +26,7 @@ interface Props {
 
 function Stage({ engine, onExit }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const beatRef = useRef<HTMLSpanElement>(null)
   const hudTimer = useRef(0)
   const selectOpen = useRef(false)
   // Settings are saved only after the user changes them, so a restored fallback never
@@ -133,6 +135,7 @@ function Stage({ engine, onExit }: Props) {
     const stopLoop = startFrameLoop((now) => {
       if (scaler.update(now) !== null) resize()
       const frame = engine.update(now)
+      showBeat(beatRef.current, frame.beat)
       ctx.setTransform(scale.x, 0, 0, scale.y, 0, 0)
       try {
         instance ??= active.create()
@@ -257,6 +260,7 @@ function Stage({ engine, onExit }: Props) {
               </option>
             ))}
           </select>
+          <span className="beat" ref={beatRef} />
         </div>
         <div className="hud__bottom">
           {failedVisual && (

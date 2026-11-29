@@ -4,7 +4,7 @@
 
 1. Run the app (see the [README](../README.md#getting-started)) and open <http://localhost:5173>. Use `localhost`; browsers block audio capture on plain-HTTP network addresses.
 2. Click **Connect audio input** and allow microphone access. The app remembers your last device, visual and brightness.
-3. Pick your input from the **Audio input** drop-down. The **Input level** meter should move.
+3. Pick your input from the **Audio input** drop-down. The **Input level** meter should move. Next to it, the dot flashes on each detected beat and the tempo appears once beat detection has locked (it shows **– BPM** until then). The same dot and tempo are shown at the top right of the overlay while the visualizer runs.
 4. Click **Start visualizer** (or press **Enter**). The app requests full screen on whichever display the window is on.
 
 Echo cancellation, noise suppression and auto gain are switched off, so your music is analysed as it is.
