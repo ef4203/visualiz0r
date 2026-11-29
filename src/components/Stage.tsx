@@ -40,6 +40,7 @@ function Stage({ engine, onExit }: Props) {
   const [inputLost, setInputLost] = useState(false)
   const [failedVisual, setFailedVisual] = useState<string | null>(null)
   const [deviceLabel] = useState(() => engine.deviceLabel)
+  const [deviceId] = useState(() => engine.deviceId)
 
   const active = visualizations[index]
 
@@ -165,6 +166,18 @@ function Stage({ engine, onExit }: Props) {
       setHudVisible(true)
     })
   }, [engine])
+
+  // Reopen the lost input when it is plugged back in. A failed retry just waits for the next change.
+  useEffect(() => {
+    if (!inputLost) return
+    const retry = () => {
+      engine.start(deviceId ?? undefined).then(() => {
+        if (engine.active) setInputLost(false)
+      }, () => {})
+    }
+    navigator.mediaDevices?.addEventListener('devicechange', retry)
+    return () => navigator.mediaDevices?.removeEventListener('devicechange', retry)
+  }, [engine, inputLost, deviceId])
 
   useEffect(() => {
     const exit = () => {
