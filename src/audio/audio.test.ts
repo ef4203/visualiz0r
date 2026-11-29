@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { bandSpectrum } from './bands.ts'
-import { BeatDetector, estimateTempo } from './BeatDetector.ts'
+import { BeatDetector, estimateTempo, tapTempo } from './BeatDetector.ts'
 import { ONSET_BAND_COUNT, SpectrumProcessor } from './SpectrumProcessor.ts'
 
 const DT = 1 / 60
@@ -38,6 +38,35 @@ test('BeatDetector drops the tempo after silence', () => {
   for (let i = 0; i < 7 * 60; i++) det.update(t + i * DT, DT, silent)
   assert.equal(det.bpm, 0)
   assert.equal(det.confidence, 0)
+})
+
+test('tapTempo averages the tap intervals', () => {
+  assert.equal(tapTempo([]), 0)
+  assert.equal(tapTempo([1]), 0)
+  assert.equal(tapTempo([0, 0.5, 1, 1.5]), 120)
+})
+
+test('BeatDetector: half/double time scales the detected tempo, tap overrides it', () => {
+  const det = new BeatDetector()
+  feedClicks(det, 87, 30)
+  const auto = det.bpm
+  assert.ok(Math.abs(auto - 87) <= 1.5, `got ${auto}`)
+  det.scaleTempo(2)
+  assert.equal(det.bpm, auto * 2)
+  det.scaleTempo(0.5)
+  assert.equal(det.bpm, auto)
+
+  const period = 60 / 174
+  for (let i = 0; i < 4; i++) det.tap(100 + i * period)
+  assert.ok(Math.abs(det.bpm - 174) < 1e-9, `got ${det.bpm}`)
+  assert.equal(det.confidence, 1)
+  // A pause starts a new sequence instead of averaging across it.
+  det.tap(110)
+  det.tap(110.5)
+  assert.ok(Math.abs(det.bpm - 120) < 1e-9, `got ${det.bpm}`)
+
+  det.resetTempo()
+  assert.equal(det.bpm, auto)
 })
 
 test('estimateTempo accepts exactly 160 BPM without halving it', () => {

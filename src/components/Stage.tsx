@@ -43,6 +43,7 @@ function Stage({ engine, onExit }: Props) {
   const [failedVisual, setFailedVisual] = useState<string | null>(null)
   const [deviceLabel] = useState(() => engine.deviceLabel)
   const [deviceId] = useState(() => engine.deviceId)
+  const [tempoNote, setTempoNote] = useState<string | null>(null)
 
   const active = visualizations[index]
 
@@ -218,7 +219,25 @@ function Stage({ engine, onExit }: Props) {
       }
 
       if (e.repeat) return
+      const tempo = (change: () => void) => {
+        change()
+        const { bpm, tempoScale } = engine.beat
+        const scale = tempoScale === 1 ? '' : ` (×${tempoScale})`
+        setTempoNote(`Tempo ${bpm > 0 ? Math.round(bpm) : '?'} BPM${scale}`)
+      }
       switch (e.key.toLowerCase()) {
+        case 't':
+          tempo(() => engine.beat.tap(e.timeStamp / 1000))
+          break
+        case 'h':
+          tempo(() => engine.beat.scaleTempo(0.5))
+          break
+        case 'd':
+          tempo(() => engine.beat.scaleTempo(2))
+          break
+        case 'r':
+          tempo(() => engine.beat.resetTempo())
+          break
         case 'b':
           setBlackout((on) => !on)
           break
@@ -233,7 +252,7 @@ function Stage({ engine, onExit }: Props) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onExit, showHud, chooseVisual])
+  }, [engine, onExit, showHud, chooseVisual])
 
   useEffect(() => keepScreenAwake(), [])
 
@@ -286,12 +305,14 @@ function Stage({ engine, onExit }: Props) {
               Audio input lost. Press S to choose another input.
             </p>
           )}
+          {tempoNote && <p>{tempoNote}</p>}
           <p>
             {deviceLabel && <>{deviceLabel} · </>}
             <kbd>←</kbd>
             <kbd>→</kbd> switch visual · <kbd>B</kbd> blackout{blackout && ' (on)'} · <kbd>-</kbd>
             <kbd>+</kbd> brightness {Math.round(brightness * 100)}% · <kbd>F</kbd> fullscreen ·{' '}
-            <kbd>S</kbd> change input
+            <kbd>S</kbd> change input · <kbd>T</kbd> tap tempo · <kbd>H</kbd>
+            <kbd>D</kbd> half/double time · <kbd>R</kbd> auto tempo
           </p>
         </div>
       </div>

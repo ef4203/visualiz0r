@@ -26,13 +26,22 @@ const TEMPO_LOST_S = 6
 /** Estimates this close to the current tempo are smoothed, others must repeat. */
 const TEMPO_SNAP_BPM = 4
 const TEMPO_SWITCH_AFTER = 3
+/** A longer pause between taps starts a new tap sequence. */
+const TAP_RESET_S = 2
+const MAX_TAPS = 8
+const MIN_TEMPO_SCALE = 0.25
+const MAX_TEMPO_SCALE = 4
 
 export class BeatDetector {
   onset = false
   strength = 0
   pulse = 0
-  bpm = 0
-  confidence = 0
+  /** Manual tempo multiplier from the half/double-time keys. */
+  tempoScale = 1
+  private autoBpm = 0
+  private autoConfidence = 0
+  private tapBpm = 0
+  private taps: number[] = []
 
   private readonly weights = new Float32Array(ONSET_BAND_COUNT)
   private readonly prev = new Float32Array(ONSET_BAND_COUNT)
@@ -55,6 +64,39 @@ export class BeatDetector {
       sum += this.weights[k]
     }
     for (let k = 0; k < ONSET_BAND_COUNT; k++) this.weights[k] /= sum
+  }
+
+  /** Effective tempo: tapped (or detected) BPM times the manual scale, 0 while unknown. */
+  get bpm(): number {
+    return (this.tapBpm || this.autoBpm) * this.tempoScale
+  }
+
+  get confidence(): number {
+    return this.tapBpm > 0 ? 1 : this.autoConfidence
+  }
+
+  /** Register a tap-tempo key press at `time` seconds. Overrides detection once two taps are in. */
+  tap(time: number): void {
+    if (time - (this.taps.at(-1) ?? -Infinity) > TAP_RESET_S) this.taps.length = 0
+    this.taps.push(time)
+    if (this.taps.length > MAX_TAPS) this.taps.shift()
+    const bpm = tapTempo(this.taps)
+    if (bpm > 0) {
+      this.tapBpm = bpm
+      this.tempoScale = 1
+    }
+  }
+
+  /** Multiply the tempo (0.5 = half time, 2 = double time). */
+  scaleTempo(factor: number): void {
+    this.tempoScale = Math.min(MAX_TEMPO_SCALE, Math.max(MIN_TEMPO_SCALE, this.tempoScale * factor))
+  }
+
+  /** Drop tapped tempo and scale; go back to detection. */
+  resetTempo(): void {
+    this.tapBpm = 0
+    this.taps.length = 0
+    this.tempoScale = 1
   }
 
   update(time: number, dt: number, bands: Float32Array): void {
@@ -105,9 +147,9 @@ export class BeatDetector {
       this.registerBeat(time)
     }
 
-    if (this.bpm > 0 && time - this.lastOnset > TEMPO_LOST_S) {
-      this.bpm = 0
-      this.confidence = 0
+    if (this.autoBpm > 0 && time - this.lastOnset > TEMPO_LOST_S) {
+      this.autoBpm = 0
+      this.autoConfidence = 0
       this.beats.length = 0
       this.pendingBpm = 0
       this.pendingCount = 0
@@ -149,16 +191,16 @@ export class BeatDetector {
 
     const estimate = estimateTempo(this.beats, time)
     if (!estimate) return
-    this.confidence = estimate.confidence
+    this.autoConfidence = estimate.confidence
 
-    if (this.bpm === 0) {
-      this.bpm = estimate.bpm
-    } else if (Math.abs(estimate.bpm - this.bpm) <= TEMPO_SNAP_BPM) {
-      this.bpm += (estimate.bpm - this.bpm) * 0.25
+    if (this.autoBpm === 0) {
+      this.autoBpm = estimate.bpm
+    } else if (Math.abs(estimate.bpm - this.autoBpm) <= TEMPO_SNAP_BPM) {
+      this.autoBpm += (estimate.bpm - this.autoBpm) * 0.25
       this.pendingCount = 0
     } else if (Math.abs(estimate.bpm - this.pendingBpm) <= TEMPO_SNAP_BPM) {
       if (++this.pendingCount >= TEMPO_SWITCH_AFTER) {
-        this.bpm = estimate.bpm
+        this.autoBpm = estimate.bpm
         this.pendingCount = 0
       }
     } else {
@@ -166,6 +208,12 @@ export class BeatDetector {
       this.pendingCount = 1
     }
   }
+}
+
+/** BPM from the average interval of a tap sequence, or 0 with fewer than two taps. */
+export function tapTempo(taps: readonly number[]): number {
+  const span = taps.length >= 2 ? taps[taps.length - 1] - taps[0] : 0
+  return span > 0 ? (60 * (taps.length - 1)) / span : 0
 }
 
 /**
