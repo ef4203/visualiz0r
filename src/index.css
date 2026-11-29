@@ -83,6 +83,26 @@ kbd {
   font-size: 13px;
 }
 
+.setup__meter-label {
+  display: flex;
+  justify-content: space-between;
+}
+
+.beat {
+  font-variant-numeric: tabular-nums;
+}
+
+.beat::before {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: var(--meter);
+  opacity: calc(0.15 + 0.85 * var(--pulse, 0));
+}
+
 .setup__error {
   margin: 16px 0 0;
   color: var(--critical);
